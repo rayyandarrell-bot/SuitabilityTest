@@ -1,0 +1,351 @@
+import React, { useState } from 'react';
+import { 
+  ChevronRight, 
+  ShieldCheck, 
+  TrendingDown, 
+  Clock, 
+  CheckCircle2, 
+  Loader2, 
+  RefreshCw,
+  Leaf,
+  AlertTriangle,
+  Globe
+} from 'lucide-react';
+
+export default function App() {
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [profile, setProfile] = useState(null);
+
+  // Logo Component
+  const NlifeLogo = ({ className = "" }) => (
+    <div className={`flex items-center justify-center font-extrabold tracking-tighter text-green-800 ${className}`}>
+      <div className="bg-green-700 text-white p-1 rounded mr-1">
+        <ShieldCheck className="w-5 h-5" />
+      </div>
+      <span className="text-2xl">NLIFE</span>
+    </div>
+  );
+
+  // Questions Data
+  const questions = [
+    {
+      id: 1,
+      icon: <Clock className="w-8 h-8 text-green-600" />,
+      question: "Berapa lama rencana Anda untuk menempatkan dana investasi ini sebelum digunakan?",
+      options: [
+        { id: 'A', text: "Kurang dari 1 tahun (Untuk kebutuhan jangka pendek).", score: 1 },
+        { id: 'B', text: "Antara 1 hingga 5 tahun (Untuk rencana menengah).", score: 2 },
+        { id: 'C', text: "Lebih dari 5 tahun (Untuk masa depan/pensiun).", score: 3 }
+      ]
+    },
+    {
+      id: 2,
+      icon: <TrendingDown className="w-8 h-8 text-green-600" />,
+      question: "Jika nilai investasi Anda mengalami penurunan sementara sebesar 15% karena kondisi pasar, apa respons Anda?",
+      options: [
+        { id: 'A', text: "Menarik seluruh dana untuk mencegah kerugian lebih lanjut.", score: 1 },
+        { id: 'B', text: "Memantau perkembangan pasar dan menahan investasi saya.", score: 2 },
+        { id: 'C', text: "Melihatnya sebagai peluang untuk menambah dana investasi.", score: 3 }
+      ]
+    },
+    {
+      id: 3,
+      icon: <ShieldCheck className="w-8 h-8 text-green-600" />,
+      question: "Asuransi Unit-Linked memiliki unsur investasi. Apa ekspektasi Anda terhadap nilai investasinya?",
+      options: [
+        { id: 'A', text: "Nilai investasi harus selalu dijamin utuh dan pasti bertambah.", score: 1, knockOut: true }, // Knockout untuk Unit-Linked Saham
+        { id: 'B', text: "Nilai investasi bisa sedikit berfluktuasi, asalkan risikonya terjaga.", score: 2 },
+        { id: 'C', text: "Saya paham nilai investasi bisa fluktuatif mengikuti kinerja pasar modal.", score: 3 }
+      ]
+    },
+    {
+      id: 4,
+      icon: <Globe className="w-8 h-8 text-green-600" />,
+      question: "Bagaimana pandangan Anda jika dana investasi dialokasikan pada perusahaan yang peduli lingkungan (ESG)?",
+      options: [
+        { id: 'A', text: "Tidak terlalu penting, fokus utama saya adalah kepastian hasil.", score: 1 },
+        { id: 'B', text: "Menarik, selama imbal hasilnya tetap kompetitif.", score: 2 },
+        { id: 'C', text: "Sangat penting. Saya ingin investasi yang bertumbuh dan berdampak positif.", score: 3 }
+      ]
+    }
+  ];
+
+  const handleAnswer = (option) => {
+    const newAnswers = [...answers, option];
+    setAnswers(newAnswers);
+
+    if (step < questions.length) {
+      setStep(step + 1);
+    } else {
+      analyzeProfile(newAnswers);
+    }
+  };
+
+  const analyzeProfile = (finalAnswers) => {
+    setIsAnalyzing(true);
+    setStep(5); // Loading step
+
+    const totalScore = finalAnswers.reduce((a, b) => a + b.score, 0);
+    // Cek apakah nasabah memilih opsi yang mengharapkan garansi 100% (Tidak cocok untuk Unit-Linked)
+    const hasKnockOut = finalAnswers.some(ans => ans.knockOut);
+    
+    setTimeout(() => {
+      let result = {
+        score: totalScore,
+        isSuitableForUL: !hasKnockOut, 
+      };
+
+      if (totalScore <= 6) {
+        result.type = "Konservatif";
+        result.desc = "Anda mengutamakan keamanan dana dan lebih memilih pertumbuhan nilai yang stabil dengan risiko minimal.";
+        result.fund = "Pasar Uang / Pendapatan Tetap";
+        result.risk = "Rendah";
+      } else if (totalScore <= 9) {
+        result.type = "Moderat";
+        result.desc = "Anda mencari keseimbangan. Anda siap menerima sedikit fluktuasi nilai demi imbal hasil yang lebih baik dari inflasi.";
+        result.fund = "Campuran (Balanced ESG Fund)";
+        result.risk = "Menengah";
+      } else {
+        result.type = "Agresif";
+        result.desc = "Anda berorientasi pada pertumbuhan jangka panjang dan sangat nyaman dengan fluktuasi pasar modal.";
+        result.fund = "Saham (Indeks SRI-KEHATI)";
+        result.risk = "Tinggi";
+      }
+      
+      setProfile(result);
+      setIsAnalyzing(false);
+      setStep(6); // Result step
+    }, 2000);
+  };
+
+  const resetQuiz = () => {
+    setStep(0);
+    setAnswers([]);
+    setProfile(null);
+  };
+
+  return (
+    <div className="flex items-center justify-center min-h-screen bg-neutral-200 p-4 font-sans">
+      {/* Mobile Device Mockup Container */}
+      <div className="w-full max-w-[400px] h-[800px] bg-white rounded-[40px] shadow-2xl relative overflow-hidden border-8 border-gray-900 flex flex-col">
+        
+        {/* Status Bar Mockup */}
+        <div className="h-6 w-full bg-transparent absolute top-0 z-50 flex justify-between px-6 pt-2 items-center text-xs font-medium text-gray-800">
+          <span>9:41</span>
+          <div className="flex space-x-1">
+            <div className="w-4 h-3 bg-gray-800 rounded-sm"></div>
+            <div className="w-3 h-3 bg-gray-800 rounded-full"></div>
+          </div>
+        </div>
+
+        {/* Header App (Visible during quiz) */}
+        {step > 0 && step < 5 && (
+           <div className="pt-10 pb-4 px-6 border-b border-gray-100 flex items-center justify-between bg-white z-10">
+             <NlifeLogo className="scale-75 origin-left" />
+             <span className="text-xs font-bold text-gray-400">Profil Risiko</span>
+           </div>
+        )}
+
+        {/* Content Area */}
+        <div className={`flex-1 overflow-y-auto relative ${step === 0 ? 'bg-gradient-to-b from-green-50 to-white' : 'bg-gray-50'}`}>
+
+          {/* STEP 0: Splash Screen */}
+          {step === 0 && (
+            <div className="flex flex-col h-full p-8 pt-20 animate-in fade-in zoom-in duration-500">
+              <div className="flex-1 flex flex-col items-center text-center space-y-6 mt-10">
+                <NlifeLogo className="mb-4 transform scale-125" />
+                
+                <h1 className="text-3xl font-bold text-gray-900 leading-tight">
+                  Kenali Profil Finansial Anda
+                </h1>
+                <p className="text-gray-600 text-md leading-relaxed">
+                  Mari temukan strategi pengelolaan aset dan proteksi yang paling selaras dengan tujuan masa depan Anda.
+                </p>
+              </div>
+              <div className="mb-8">
+                <button 
+                  onClick={() => setStep(1)}
+                  className="w-full bg-green-700 text-white font-semibold text-lg py-4 rounded-xl shadow-lg hover:bg-green-800 transition-all flex items-center justify-center group"
+                >
+                  Mulai Penilaian
+                  <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+                </button>
+                <p className="text-xs text-center text-gray-400 mt-4 flex items-center justify-center">
+                  <ShieldCheck className="w-3 h-3 mr-1" />
+                  Sesuai dengan standar SEOJK 5/2022
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* STEPS 1-4: Quiz Questions */}
+          {step > 0 && step <= questions.length && (
+            <div className="flex flex-col h-full p-6 animate-in slide-in-from-right duration-300">
+              {/* Progress Bar */}
+              <div className="flex justify-between text-xs font-bold text-gray-400 mb-2">
+                <span>Pertanyaan {step} dari {questions.length}</span>
+              </div>
+              <div className="w-full bg-gray-200 h-1.5 rounded-full mb-8">
+                <div 
+                  className="bg-green-600 h-1.5 rounded-full transition-all duration-500"
+                  style={{ width: `${(step / questions.length) * 100}%` }}
+                ></div>
+              </div>
+
+              <div className="flex-1 flex flex-col">
+                <div className="mb-8">
+                  <div className="bg-white p-3 rounded-xl shadow-sm inline-block border border-gray-100 mb-5">
+                    {questions[step - 1].icon}
+                  </div>
+                  <h2 className="text-xl font-bold text-gray-800 leading-relaxed">
+                    {questions[step - 1].question}
+                  </h2>
+                </div>
+
+                <div className="space-y-3">
+                  {questions[step - 1].options.map((opt) => (
+                    <button
+                      key={opt.id}
+                      onClick={() => handleAnswer(opt)}
+                      className="w-full text-left bg-white border border-gray-200 hover:border-green-600 p-4 rounded-xl shadow-sm hover:shadow-md transition-all group flex items-start"
+                    >
+                      <div className="w-7 h-7 rounded-full bg-gray-100 text-gray-500 group-hover:bg-green-100 group-hover:text-green-700 flex items-center justify-center font-bold mr-4 shrink-0 transition-colors text-sm">
+                        {opt.id}
+                      </div>
+                      <span className="text-gray-700 font-medium text-md leading-relaxed mt-0.5">
+                        {opt.text}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 5: Loading Analyzing */}
+          {step === 5 && (
+            <div className="flex flex-col h-full items-center justify-center p-8 animate-in fade-in duration-300 bg-white">
+              <Loader2 className="w-12 h-12 text-green-600 animate-spin mb-6" />
+              <h2 className="text-xl font-bold text-gray-900 text-center">
+                Menganalisis Profil Anda...
+              </h2>
+              <p className="text-gray-500 text-center mt-2 text-sm">
+                Menyesuaikan toleransi risiko dengan instrumen perlindungan NLIFE.
+              </p>
+            </div>
+          )}
+
+          {/* STEP 6: Result & Product Bridge */}
+          {step === 6 && profile && (
+            <div className="flex flex-col h-full bg-gray-50 animate-in slide-in-from-bottom duration-500">
+              
+              {/* Sticky Header with Result Banner */}
+              <div className="bg-white pt-12 pb-4 px-6 shadow-sm z-10">
+                {profile.isSuitableForUL ? (
+                  <div className="bg-green-50 border border-green-200 p-3 rounded-lg flex items-start">
+                    <CheckCircle2 className="w-5 h-5 text-green-600 mr-3 mt-0.5 shrink-0" />
+                    <div>
+                      <h4 className="text-sm font-bold text-green-800">Sesuai untuk Unit-Linked</h4>
+                      <p className="text-xs text-green-700 mt-0.5">Profil Anda memahami risiko fluktuasi investasi.</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-amber-50 border border-amber-200 p-3 rounded-lg flex items-start">
+                    <AlertTriangle className="w-5 h-5 text-amber-600 mr-3 mt-0.5 shrink-0" />
+                    <div>
+                      <h4 className="text-sm font-bold text-amber-800">Kurang Sesuai untuk Unit-Linked</h4>
+                      <p className="text-xs text-amber-700 mt-0.5">Anda membutuhkan jaminan nilai tunai yang pasti.</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="p-6 overflow-y-auto pb-24">
+                {/* Persona Card */}
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-6 relative overflow-hidden">
+                  <h3 className="text-xs font-bold tracking-widest text-gray-400 uppercase mb-1">Profil Risiko:</h3>
+                  <h2 className="text-2xl font-extrabold text-gray-900 mb-3">
+                    {profile.type}
+                  </h2>
+                  <p className="text-gray-600 text-sm leading-relaxed mb-5">
+                    {profile.desc}
+                  </p>
+                  
+                  <div className="flex gap-3">
+                    <div className="flex-1 bg-gray-50 rounded-lg p-3 border border-gray-100">
+                      <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Tingkat Risiko</p>
+                      <p className="text-sm font-bold text-gray-800">{profile.risk}</p>
+                    </div>
+                    <div className="flex-1 bg-gray-50 rounded-lg p-3 border border-gray-100">
+                      <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Tipe Aset</p>
+                      <p className="text-sm font-bold text-gray-800">{profile.fund.split('/')[0]}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Product Recommendation Bridge */}
+                <div className={`${profile.isSuitableForUL ? 'bg-green-700' : 'bg-gray-800'} text-white rounded-2xl p-6 shadow-md mb-6`}>
+                  <div className="flex items-center mb-3">
+                    {profile.isSuitableForUL ? <Leaf className="w-5 h-5 mr-2 text-green-400" /> : <ShieldCheck className="w-5 h-5 mr-2 text-blue-400" />}
+                    <h3 className="text-md font-bold">Rekomendasi Sistem</h3>
+                  </div>
+                  
+                  {profile.isSuitableForUL ? (
+                    <>
+                      <p className="text-green-100 text-sm mb-4 leading-relaxed">
+                        Strategi optimal untuk perlindungan dan pertumbuhan aset Anda adalah:
+                      </p>
+                      <div className="bg-white/10 rounded-xl p-4 border border-white/20">
+                        <span className="block text-xs text-green-200 mb-1">Produk Asuransi Unit-Linked</span>
+                        <span className="font-bold text-lg text-white">NLIFE EverGreen</span>
+                        <div className="mt-2 text-xs text-green-100 flex items-center">
+                          <div className="w-2 h-2 rounded-full bg-green-400 mr-2"></div>
+                          Alokasi: {profile.fund}
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-gray-300 text-sm mb-4 leading-relaxed">
+                        Untuk menjamin keamanan dana Anda dari fluktuasi pasar, kami merekomendasikan:
+                      </p>
+                      <div className="bg-white/10 rounded-xl p-4 border border-white/20">
+                        <span className="block text-xs text-gray-400 mb-1">Produk Asuransi Tradisional</span>
+                        <span className="font-bold text-lg text-white">NLIFE SafeProtect</span>
+                        <div className="mt-2 text-xs text-gray-300 flex items-center">
+                          <div className="w-2 h-2 rounded-full bg-blue-400 mr-2"></div>
+                          Manfaat Pasti (Endowment)
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div className="space-y-3">
+                  <button className={`w-full ${profile.isSuitableForUL ? 'bg-green-700 hover:bg-green-800' : 'bg-gray-900 hover:bg-black'} text-white font-semibold text-md py-4 rounded-xl shadow-sm transition-all flex items-center justify-center`}>
+                    Lanjutkan ke Penjelasan Produk
+                  </button>
+                  <button 
+                    onClick={resetQuiz}
+                    className="w-full bg-transparent text-gray-500 font-semibold text-sm py-3 rounded-xl hover:bg-gray-100 transition-all flex items-center justify-center"
+                  >
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    Ulangi Penilaian
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+        </div>
+        
+        {/* Home Indicator Mockup */}
+        <div className="absolute bottom-2 left-0 right-0 flex justify-center z-50">
+          <div className="w-1/3 h-1.5 bg-gray-300 rounded-full"></div>
+        </div>
+      </div>
+    </div>
+  );
+}
